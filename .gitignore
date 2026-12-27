@@ -1,27 +1,22 @@
 # App artifacts
-/_build
-/db
-/deps
+/_build/
+/deps/
+/db/
 /*.ez
 /*.beam
 /.env
-/tmp
+/.env.*
+/tmp/
+/priv/plts/
 
 # Generated on crash by the VM
 erl_crash.dump
 
-# Static artifacts
-/node_modules
+# Node and built static assets (keep priv/static/images for branded favicons)
+/node_modules/
+/assets/node_modules/
+/priv/static/assets/
+/priv/static/cache_manifest.json
 
-# Since we are building assets from web/static,
-# we ignore priv/static. You may want to comment
-# this depending on your deployment strategy.
-/priv/static/
-
-# The config/prod.secret.exs file by default contains sensitive
-# data and you should not commit it into version control.
-#
-# Alternatively, you may comment the line below and commit the
-# secrets file as long as you replace its contents by environment
-# variables.
+# Local secret overrides
 /config/*.secret.exs

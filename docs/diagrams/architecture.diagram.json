@@ -1,0 +1,169 @@
+{
+  "title": "Uptom — System Architecture",
+  "direction": "DOWN",
+  "style": "excalidraw",
+  "nodeSpacing": 56,
+  "layerSpacing": 76,
+  "groups": [
+    {
+      "id": "grp_web",
+      "label": "Web Edge (Phoenix 1.8 + Bandit)"
+    },
+    {
+      "id": "grp_core",
+      "label": "Contexts & OTP Engine"
+    },
+    {
+      "id": "grp_storage",
+      "label": "Jobs & Persistence"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "browser",
+      "label": "Browser Client\nHTTPS & LiveView WS",
+      "kind": "client"
+    },
+    {
+      "id": "endpoint",
+      "label": "Bandit & Endpoint\n/health · /build.json\nCSP · Session Auth",
+      "kind": "service",
+      "group": "grp_web"
+    },
+    {
+      "id": "liveview",
+      "label": "SiteLive & Controllers\nIndex · Show · Auth",
+      "kind": "service",
+      "group": "grp_web"
+    },
+    {
+      "id": "pubsub",
+      "label": "Phoenix.PubSub\ntenant:uid:site:sid\nSlim Deltas",
+      "kind": "queue",
+      "group": "grp_web"
+    },
+    {
+      "id": "accounts",
+      "label": "Uptom.Accounts\nArgon2id · SHA-256\nETS RateLimiter",
+      "kind": "service",
+      "group": "grp_core"
+    },
+    {
+      "id": "monitoring",
+      "label": "Uptom.Monitoring\nScope · UrlFence\nLATERAL · Keyset",
+      "kind": "service",
+      "group": "grp_core"
+    },
+    {
+      "id": "site_mgr",
+      "label": "CheckSupervisor\nSiteRegistry · BootLoader\nSiteManager (1/Site)",
+      "kind": "service",
+      "group": "grp_core"
+    },
+    {
+      "id": "checker",
+      "label": "CheckTaskSupervisor\nChecker · SmartPinger\nReq + UrlFence + Finch",
+      "kind": "service",
+      "group": "grp_core"
+    },
+    {
+      "id": "postgres",
+      "label": "PostgreSQL 19\nusers · user_tokens\nsites · site_pings\noban_jobs",
+      "kind": "database",
+      "group": "grp_storage"
+    },
+    {
+      "id": "oban",
+      "label": "Oban Queues\nAlertWorker (5x)\nPingPrunerWorker",
+      "kind": "queue",
+      "group": "grp_storage"
+    },
+    {
+      "id": "targets",
+      "label": "Monitored Websites\n& Netcheck Probe\nIP-Pinned HTTP/S",
+      "kind": "external"
+    },
+    {
+      "id": "mailer",
+      "label": "Swoosh Mailer\nAlert Email Delivery",
+      "kind": "external"
+    }
+  ],
+  "edges": [
+    {
+      "from": "browser",
+      "to": "endpoint",
+      "label": "HTTPS / WS"
+    },
+    {
+      "from": "endpoint",
+      "to": "liveview",
+      "label": "Plug Pipeline"
+    },
+    {
+      "from": "liveview",
+      "to": "accounts",
+      "label": "Auth & Scope"
+    },
+    {
+      "from": "liveview",
+      "to": "monitoring",
+      "label": "Scoped CRUD"
+    },
+    {
+      "from": "accounts",
+      "to": "postgres",
+      "label": "Users & Tokens"
+    },
+    {
+      "from": "monitoring",
+      "to": "postgres",
+      "label": "Sites & Pings"
+    },
+    {
+      "from": "monitoring",
+      "to": "site_mgr",
+      "label": "Sync Actors"
+    },
+    {
+      "from": "site_mgr",
+      "to": "checker",
+      "label": "async_nolink"
+    },
+    {
+      "from": "site_mgr",
+      "to": "oban",
+      "label": "Enqueue Alert"
+    },
+    {
+      "from": "checker",
+      "to": "targets",
+      "label": "IP-Pinned GET"
+    },
+    {
+      "from": "checker",
+      "to": "postgres",
+      "label": "Ecto.Multi Tx"
+    },
+    {
+      "from": "checker",
+      "to": "pubsub",
+      "label": "Post-Commit Delta"
+    },
+    {
+      "from": "pubsub",
+      "to": "liveview",
+      "label": "Live Push"
+    },
+    {
+      "from": "oban",
+      "to": "postgres",
+      "label": "Jobs & Prune"
+    },
+    {
+      "from": "oban",
+      "to": "mailer",
+      "label": "Deliver Email"
+    }
+  ]
+}

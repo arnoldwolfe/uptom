@@ -1,46 +1,31 @@
-use Mix.Config
+import Config
 
-# For development, we disable any cache and enable
-# debugging and code reloading.
-#
-# The watchers configuration can be used to run external
-# watchers to your application. For example, we use it
-# with brunch.io to recompile .js and .css sources.
-config :uptom, Uptom.Endpoint,
-  http: [port: 4000],
-  root_url: "http://localhost:4000/",
-  debug_errors: true,
-  code_reloader: true,
+config :uptom, Uptom.Repo,
+  username: "postgres",
+  password: "postgres",
+  hostname: "127.0.0.1",
+  database: "uptom_dev",
+  stacktrace: true,
+  show_sensitive_data_on_connection_error: true,
+  pool_size: 10
+
+config :uptom, UptomWeb.Endpoint,
+  http: [ip: {127, 0, 0, 1}, port: 4000],
   check_origin: false,
-  watchers: [node: ["node_modules/brunch/bin/brunch", "watch", "--stdin",
-                    cd: Path.expand("../", __DIR__)]]
+  code_reloader: true,
+  debug_errors: true,
+  secret_key_base: "dev-only-secret-key-base-uptom-00000000000000000000000000000000000000000",
+  watchers: []
 
-
-# Watch static and templates for browser reloading.
-config :uptom, Uptom.Endpoint,
+config :uptom, UptomWeb.Endpoint,
   live_reload: [
     patterns: [
-      ~r{priv/static/.*(js|css|png|jpeg|jpg|gif|svg)$},
-      ~r{priv/gettext/.*(po)$},
-      ~r{web/views/.*(ex)$},
-      ~r{web/templates/.*(eex)$}
+      ~r"priv/static/(?!uploads/).*(js|css|png|jpeg|jpg|gif|svg)$",
+      ~r"lib/uptom_web/(controllers|live|components)/.*(ex|heex)$"
     ]
   ]
 
-# Do not include metadata nor timestamps in development logs
-config :logger, :console, format: "[$level] $message\n"
-
-# Set a higher stacktrace during development. Avoid configuring such
-# in production as building large stacktraces may be expensive.
+config :logger, :default_formatter, format: "[$level] $message\n"
 config :phoenix, :stacktrace_depth, 20
-
-# Configure your database
-config :uptom, Uptom.Repo,
-  adapter: Ecto.Adapters.Postgres,
-  username: "lev",
-  password: "",
-  database: "uptom_dev",
-  hostname: "localhost",
-  pool_size: 10
-
-import_config "dev.secret.exs"
+config :phoenix, :plug_init_mode, :runtime
+config :swoosh, :api_client, false

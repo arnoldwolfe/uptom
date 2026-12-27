@@ -1,51 +1,53 @@
-# This file is responsible for configuring your application
-# and its dependencies with the aid of the Mix.Config module.
-#
-# This configuration file is loaded before any dependency and
-# is restricted to this project.
-use Mix.Config
+import Config
 
-brand_name = "upTom"
-from_email = "uptom@jkl.me"
-
-# General application configuration
 config :uptom,
   ecto_repos: [Uptom.Repo],
-  brand_name: brand_name,
-  email: from_email
+  generators: [timestamp_type: :utc_datetime_usec, binary_id: true],
+  brand_name: "Uptom",
+  from_email: "alerts@uptom.local",
+  start_monitoring: true,
+  ping_retention_days: 30,
+  netcheck_url: "https://1.1.1.1",
+  ping_timeout_ms: 5_000,
+  ping_max_response_bytes: 65_536
 
-# Configures the endpoint
-config :uptom, Uptom.Endpoint,
+config :uptom, UptomWeb.Endpoint,
   url: [host: "localhost"],
-  secret_key_base: "/gdYJrIvafwkJmlVp7ftG+F7uIe/94E8ViEcYaMOdVMhQsJf6/szmp2GJ3xcOPEC",
-  render_errors: [view: Uptom.ErrorView, accepts: ~w(html json)],
-  pubsub: [name: Uptom.PubSub,
-           adapter: Phoenix.PubSub.PG2]
+  adapter: Bandit.PhoenixAdapter,
+  render_errors: [
+    formats: [html: UptomWeb.ErrorHTML, json: UptomWeb.ErrorJSON],
+    layout: false
+  ],
+  pubsub_server: Uptom.PubSub,
+  live_view: [signing_salt: "uptomLV2026salt"]
 
-# Configures Elixir's Logger
-config :logger, :console,
+config :uptom, Uptom.Mailer, adapter: Swoosh.Adapters.Local
+
+config :uptom, Oban,
+  engine: Oban.Engines.Basic,
+  repo: Uptom.Repo,
+  queues: [alerts: 10, maintenance: 2],
+  plugins: [
+    {Oban.Plugins.Pruner, max_age: 60 * 60 * 24 * 7},
+    {Oban.Plugins.Lifeline, rescue_after: :timer.minutes(30)},
+    {Oban.Plugins.Cron,
+     crontab: [
+       {"0 3 * * *", Uptom.Workers.PingPrunerWorker}
+     ]}
+  ]
+
+# Argon2id pinned costs (overridden to fast parameters in config/test.exs)
+config :argon2_elixir,
+  argon2_type: 2,
+  t_cost: 3,
+  m_cost: 16,
+  parallelism: 2
+
+config :logger, :default_formatter,
   format: "$time $metadata[$level] $message\n",
   metadata: [:request_id]
 
-# %% Coherence Configuration %%   Don't remove this line
-config :coherence,
-  user_schema: Uptom.User,
-  repo: Uptom.Repo,
-  module: Uptom,
-  logged_out_url: "/",
-  email_from_name: brand_name,
-  email_from_email: from_email,
-  opts: [:authenticatable, :recoverable, :lockable, :trackable, :unlockable_with_token, :confirmable, :registerable]
+config :phoenix, :json_library, JSON
+config :phoenix, :filter_parameters, ["password", "token", "secret", "authorization", "cookie"]
 
-config :coherence, Uptom.Coherence.Mailer,
-  adapter: Swoosh.Adapters.Sendgrid,
-  api_key: "your api key here"
-# %% End Coherence Configuration %%
-
-config :rollbax,
-  access_token: {:system, "ROLLBAR_ACCESS_TOKEN"},
-  environment: "production"
-
-# Import environment specific config. This must remain at the bottom
-# of this file so it overrides the configuration defined above.
-import_config "#{Mix.env}.exs"
+import_config "#{config_env()}.exs"
