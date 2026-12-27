@@ -16,7 +16,9 @@ defmodule Uptom.Monitoring.CheckSupervisor do
 
   @impl true
   def init(_opts) do
-    DynamicSupervisor.init(strategy: :one_for_one)
+    # Size restart intensity for per-site isolation so one crash-looping monitor
+    # cannot exhaust the default 3-in-5s budget and tear down healthy siblings.
+    DynamicSupervisor.init(strategy: :one_for_one, max_restarts: 50, max_seconds: 10)
   end
 
   @doc """
